@@ -647,28 +647,31 @@ def review_panel(run, po):
     with st.container(border=True):
         a, b = st.columns([3, 2], vertical_alignment="center")
         who = ":material/smart_toy: **AI review**" if rv["source"] == "AI" else ":material/rule: **Rule check**"
-        a.markdown(f"{who} &nbsp;·&nbsp; Recommends :{color}-badge[{label}] "
+        a.markdown(f"{who} says :{color}-badge[{label}] "
                    f"<span class='rd-muted'>· {rv['confidence']} confidence</span>", unsafe_allow_html=True)
         st.markdown(rv["summary"])
-        if rv["risks"]:
-            st.markdown("\n".join(f"- <span class='rd-detail'>{r}</span>" for r in rv["risks"]),
-                        unsafe_allow_html=True)
         if rv["changes"]:
+            st.caption(f"Suggested changes ({len(rv['changes'])}): click **Use AI's changes** to apply them.")
             st.dataframe(pd.DataFrame([{"Item": c["name"], "SKU": c["sku"], "Now": c["current_qty"],
                                         "Suggested": c["suggested_qty"], "Why": c["reason"]}
                                        for c in rv["changes"]]),
                          hide_index=True, use_container_width=True,
                          column_config={"Why": st.column_config.TextColumn(width="large")})
+        if rv["risks"]:
+            with st.expander(f"Why · {len(rv['risks'])} thing(s) it checked", icon=":material/info:"):
+                st.markdown("\n".join(f"- <span class='rd-detail'>{r}</span>" for r in rv["risks"]),
+                            unsafe_allow_html=True)
         if rv.get("note"):
             st.caption(f"Note: {rv['note']}.")
         if stale:
             st.caption(":orange[You changed quantities after this review. Re-check to review your version.]")
-        c1, c2, _ = st.columns([1.4, 1.4, 2])
+        c1, c2, _ = st.columns([1.7, 1.5, 1.4])
         if applied:
-            c1.button("Recommendation applied", icon=":material/check:", key=f"fol_{pid}", disabled=True,
+            c1.button("AI advice used", icon=":material/check:", key=f"fol_{pid}", disabled=True,
                       use_container_width=True)
         else:
-            c1.button("Follow recommendation", icon=":material/done_all:", key=f"fol_{pid}",
+            c1.button("Use AI's changes" if rv["changes"] else "Follow AI advice", icon=":material/done_all:",
+                      key=f"fol_{pid}",
                       on_click=follow_recommendation, args=(pid,), use_container_width=True)
         recheck_label = "Re-check with AI" if run.llm.available else "Re-check"
         if c2.button(recheck_label, icon=":material/refresh:", key=f"rc_{pid}", use_container_width=True):
@@ -683,7 +686,7 @@ def review_chat(run, po, rv):
     """Follow-up questions about one order's recommendation."""
     pid = po["po_id"]
     thread = ss.po_chat.setdefault(pid, [])
-    with st.expander("Ask the AI about this recommendation", icon=":material/forum:", expanded=bool(thread)):
+    with st.expander("Ask about this order", icon=":material/forum:", expanded=bool(thread)):
         chat_messages(thread)
         if not thread:
             # a suggested question is used once: the callback queues it and clears the pill, so it can't
@@ -717,6 +720,17 @@ def page_approve():
     if not locked and not run.reviews:
         with st.spinner("Reviewing orders…"):
             R.review_all(run)
+    if locked:
+        n_ok = sum(po["status"] == "APPROVED" for po in run.pos)
+        with st.container(border=True):
+            c1, c2 = st.columns([3, 1.4], vertical_alignment="center")
+            c1.markdown(f":green[:material/check_circle:] **Decisions submitted.** {n_ok} approved order(s) have a "
+                        "supplier email ready.  \n<span class='rd-muted'>Next: send them from your own email.</span>",
+                        unsafe_allow_html=True)
+            if c2.button("Go to supplier emails", type="primary", icon=":material/arrow_forward:",
+                         use_container_width=True):
+                st.switch_page(PAGES["emails"])
+            db_notice()
 
     if not locked and run.reviews:
         recs = [r["decision"] for r in run.reviews.values()]
@@ -724,15 +738,18 @@ def page_approve():
         parts = [f"{recs.count(k)} {REC_LABEL[k][0].lower()}" for k in REC_LABEL if recs.count(k)]
         with st.container(border=True):
             c1, c2 = st.columns([4, 1.6], vertical_alignment="center")
+            n_sign = sum(po["needs_explicit_approval"] for po in run.pos)
+            sign = f" **{n_sign} need your sign-off** (big or unusual): pick Approve, Hold or Reject on those." \
+                if n_sign else ""
             if ai:
-                c1.markdown(f":material/smart_toy: **AI reviewed {len(recs)} orders:** {', '.join(parts)}.  \n"
+                c1.markdown(f":material/smart_toy: **AI reviewed {len(recs)} orders:** {', '.join(parts)}.{sign}  \n"
                             "<span class='rd-muted'>Recommendations only. You make the final call on each order."
                             "</span>", unsafe_allow_html=True)
             else:
                 c1.markdown(f":material/rule: **Rule check on {len(recs)} orders:** {', '.join(parts)}.  \n"
                             "<span class='rd-muted'>Connect AI in Settings for a full AI review of every line."
                             "</span>", unsafe_allow_html=True)
-            c2.button("Follow all recommendations", type="primary", icon=":material/done_all:",
+            c2.button("Follow all AI advice", type="primary", icon=":material/done_all:",
                       on_click=follow_all, use_container_width=True)
 
     decisions, totals = {}, {}
@@ -741,8 +758,8 @@ def page_approve():
         with st.container(border=True):
             h1, h2 = st.columns([3, 2], vertical_alignment="center")
             h1.markdown(f"#### {clean(po['supplier_name'])}")
-            h1.markdown(f"<span class='rd-muted'>{pid} · Delivery {nice_date(po['requested_delivery'])} · "
-                        f"{po['supplier_email']}</span>", unsafe_allow_html=True)
+            h1.markdown(f"<span class='rd-muted'>{pid} · {len(po['lines'])} items · delivery "
+                        f"{nice_date(po['requested_delivery'])} · {po['supplier_email']}</span>", unsafe_allow_html=True)
             if locked:
                 color = {"APPROVED": "green", "REJECTED": "red"}.get(po["status"], "gray")
                 label = {"APPROVED": "Approved", "REJECTED": "Rejected"}.get(po["status"], "On hold")
@@ -763,13 +780,16 @@ def page_approve():
             view = view[["Item", "SKU", "Order qty", "Case pack", "Usual order", "Unit cost", "Notes"]]
             if locked:
                 view["Line total"] = lines["line_value"]
-                st.dataframe(view, hide_index=True, use_container_width=True,
-                             column_config={"Unit cost": st.column_config.NumberColumn(format="$%.2f"),
-                                            "Line total": st.column_config.NumberColumn(format="$%,.2f")})
+                with st.expander(f"Items ({len(view)})", icon=":material/list:"):
+                    st.dataframe(view, hide_index=True, use_container_width=True,
+                                 column_config={"Unit cost": st.column_config.NumberColumn(format="$%.2f"),
+                                                "Line total": st.column_config.NumberColumn(format="$%,.2f")})
                 st.markdown(f"**Total {money(po['total_value'], True)}**")
                 continue
             panel_slot = st.container()
-            edited = st.data_editor(
+            items_box = st.expander(f"Items ({len(view)}) · change any quantity here", icon=":material/edit:",
+                                    expanded=bool(ss.overrides.get(pid)))
+            edited = items_box.data_editor(
                 view, hide_index=True, use_container_width=True, key=f"ed_{pid}_{ss.ed_ver.get(pid, 0)}",
                 disabled=["Item", "SKU", "Case pack", "Usual order", "Unit cost", "Notes"],
                 column_config={
@@ -796,25 +816,25 @@ def page_approve():
             action = f2.segmented_control(
                 "Decision", ["Approve", "Hold", "Reject"], key=f"_dec_{pid}", label_visibility="collapsed",
                 on_change=lambda p=pid: ss.decisions.update({p: ss[f"_dec_{p}"]}))
+            if action is None:
+                st.caption(":orange[:material/touch_app: Your call: pick **Approve**, **Hold** or **Reject**.]")
             decisions[pid] = {"action": {"Approve": "approve", "Reject": "reject"}.get(action, "pending"),
-                              "edits": edits}
+                              "edits": edits, "undecided": action is None}
             totals[pid] = total
 
     if locked:
-        st.success("Decisions submitted. Supplier emails are drafted for the approved orders.",
-                   icon=":material/check_circle:")
-        db_notice()
-        if st.button("Go to supplier emails", type="primary", icon=":material/arrow_forward:"):
-            st.switch_page(PAGES["emails"])
         return
 
     n_app = sum(d["action"] == "approve" for d in decisions.values())
     n_rej = sum(d["action"] == "reject" for d in decisions.values())
-    n_hold = len(decisions) - n_app - n_rej
+    n_open = sum(d.get("undecided", False) for d in decisions.values())
+    n_hold = len(decisions) - n_app - n_rej - n_open
     value = sum(totals[p] for p, d in decisions.items() if d["action"] == "approve")
     with st.container(border=True):
         c1, c2 = st.columns([3, 1.4], vertical_alignment="center")
-        c1.markdown(f"**{n_app} to approve** ({money(value, True)}) · {n_hold} on hold · {n_rej} rejected  \n"
+        undecided = f" · :orange[**{n_open} still need your decision**] (they stay on hold if you submit)" \
+            if n_open else ""
+        c1.markdown(f"**{n_app} to approve** ({money(value, True)}) · {n_hold} on hold · {n_rej} rejected{undecided}  \n"
                     "<span class='rd-muted'>Approved orders get a supplier email draft. Nothing is sent "
                     "automatically.</span>", unsafe_allow_html=True)
         if c2.button("Submit decisions", type="primary", icon=":material/task_alt:",
@@ -1432,7 +1452,10 @@ def page_data():
                    f"Uploading a file again replaces it.")
         ups = st.file_uploader("CSV or Excel files", type=["csv", "xlsx", "xls", "tsv"], accept_multiple_files=True, label_visibility="collapsed",
                                key=f"up_{ss.get('_up_gen', 0)}")
+        before = bool(missing_required())
         take_uploads(ups)
+        if before and not missing_required() and not ss.get("_pending") and guide_step():
+            st.rerun()                            # all files in: let the guide point to the next step
         b1, b2, _ = st.columns([1.25, 1.25, 1])
         if b1.button("Convert other files with AI", icon=":material/auto_awesome:", use_container_width=True,
                      type="secondary" if ss.get("_convert") else "primary",
@@ -1824,6 +1847,7 @@ def sign_in(profile: dict):
     for k in ("_snap_key", "_last_sale", "_seen_up"):
         ss.pop(k, None)
     ss.welcomed = bool(ss.uploads)          # first visit (no files yet) gets the how-to popup
+    ss.guide_on, ss.guide_seen = not ss.uploads, set()   # ...and the first-week guide
     if profile.get("demo"):
         ss.scenario, ss.welcomed = SAMPLE, False
 
@@ -1980,19 +2004,22 @@ TOUR = [
 
 def end_tour():
     ss.tour_step, ss.toured = None, True
+    ss.setdefault("guide_seen", set()).add("upload")
 
 
 @st.dialog("How to upload your files", width="large", on_dismiss=end_tour)
 def upload_tour():
     i = ss.tour_step
     icon, title, text = TOUR[i]
-    st.progress((i + 1) / len(TOUR), text=f"Step {i + 1} of {len(TOUR)}")
+    if ss.get("guide_on"):
+        _guide_header("upload")
+    st.caption(f"Part {i + 1} of {len(TOUR)}")
     st.markdown(f"### {title}")
     st.markdown(text)
     st.write("")
     c1, c2, c3 = st.columns([1, 1, 1.3])
-    if c1.button("Skip", icon=":material/close:", use_container_width=True, key="tour_skip"):
-        end_tour(); st.rerun()
+    if c1.button("Skip the guide", icon=":material/close:", use_container_width=True, key="tour_skip"):
+        end_tour(); guide_off(); st.rerun()
     if i > 0 and c2.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tour_back"):
         ss.tour_step = i - 1; st.rerun()
     last = i == len(TOUR) - 1
@@ -2009,16 +2036,184 @@ def start_tour():
     ss.tour_step, ss._goto = 0, "data"
 
 
+# ------------------------------------------------------------------ first-week guide
+# Walks a new user through one whole cycle: files -> generate -> review -> emails -> deliveries -> next week.
+# Each step shows a popup once, on the page where it happens; a short "next step" popup points the way when
+# the user is somewhere else. Skip turns it off; Help in the sidebar turns it back on.
+GUIDE_STEPS = ["upload", "generate", "review", "emails", "deliveries", "done"]
+GUIDE_TITLE = {"upload": "Add your files", "generate": "Generate orders", "review": "Review & approve",
+               "emails": "Send to suppliers", "deliveries": "Track deliveries", "done": "Next week"}
+GUIDE_PAGE = {"upload": "data", "generate": "home", "review": "approve", "emails": "emails",
+              "deliveries": "deliveries", "done": None}
+GUIDE_TEXT = {
+    "generate": (
+        "Your files are in. On the **Dashboard**:\n\n"
+        "1. **Optional:** a sale the files don't show? Add it under **Store promotions** on the right, so it "
+        "orders enough.\n"
+        "2. Click **Generate orders**. In about a minute it forecasts every item and drafts one order per "
+        "supplier.\n\n"
+        "If your sales file ends more than a week ago, a yellow box offers to plan as of the day after your "
+        "last sale. Click it, so the dates line up."),
+    "review": (
+        "Each card is one supplier's order. An AI has already checked it and tells you what to do:\n\n"
+        "- :green-badge[Approve]: looks right. Leave it on **Approve**.\n"
+        "- :blue-badge[Approve with changes]: click **Use AI's changes**, then Approve.\n"
+        "- :orange-badge[Hold and check]: read why, ask the AI under **Ask about this order**, then decide.\n"
+        "- **Needs sign-off** (big or unusual orders): you must pick **Approve**, **Hold** or **Reject** "
+        "yourself.\n\n"
+        "Want to change an amount? Open **Items** on the card and type a new quantity.\n\n"
+        "**Fastest way:** click **Follow all AI advice** at the top, check the orders that need "
+        "sign-off, then **Submit decisions** at the bottom."),
+    "emails": (
+        "Every approved order now has a supplier email, written for you.\n\n"
+        "- **Open in mail app** opens it in your own email, ready to send. You can also copy the text or "
+        "**Download** it.\n"
+        "- You can edit the text in the box first.\n\n"
+        "**ReorderDesk never sends anything by itself**: an order only goes out when you send it."),
+    "deliveries": (
+        "This page tracks orders until they arrive.\n\n"
+        "- **On the way**: orders you approved. Next week they count as stock that's coming, so nothing is "
+        "ordered twice.\n"
+        "- Click **Mark received** when a delivery arrives. When you upload a new inventory count, the app "
+        "also asks about deliveries that were due.\n"
+        "- **Supplier replies** (if you upload them) are checked for changes. Orders with no reply after "
+        "3 days get a follow-up email drafted."),
+    "done": (
+        "That's a whole week. **Every week after this:**\n\n"
+        "1. **Data sources**: upload this week's inventory count and sales (or use **Convert other files "
+        "with AI**). The other files stay saved.\n"
+        "2. **Deliveries**: mark what arrived.\n"
+        "3. **Dashboard**: Generate orders, then review, approve and send.\n\n"
+        "**Also useful:** **Last week** shows what ran out or was overstocked. **History** keeps every week. "
+        "**Settings → Ordering rules** changes limits and the service level. Ask the AI on the right anytime. "
+        "**Help** in the sidebar brings this guide back."),
+}
+
+
+def guide_step() -> str | None:
+    """Where the user is in their first week, from the app's own state."""
+    if not ss.get("guide_on"):
+        return None
+    seen = ss.setdefault("guide_seen", set())
+    if missing_required():
+        return "upload"
+    if ss.run is None:
+        return "generate"
+    if ss.stage != "approved":
+        return "review"
+    for k in ("emails", "deliveries", "done"):
+        if k not in seen:
+            return k
+    return None
+
+
+def guide_off():
+    ss.guide_on, ss.tour_step = False, None
+
+
+def guide_seen(key: str):
+    ss.setdefault("guide_seen", set()).add(key)
+
+
+def _guide_dismiss():
+    k = ss.get("_guide_showing")
+    if k:
+        guide_seen(k)
+        if k == "done":
+            guide_off()
+
+
+def _guide_header(step: str):
+    n = GUIDE_STEPS.index(step) + 1
+    st.progress(n / len(GUIDE_STEPS), text=f"Your first week · step {n} of {len(GUIDE_STEPS)}: {GUIDE_TITLE[step]}")
+
+
+@st.dialog("Your first week", width="large", on_dismiss=_guide_dismiss)
+def guide_popup(step: str, here: bool):
+    _guide_header(step)
+    if here or step == "done":
+        st.markdown(GUIDE_TEXT[step])
+    else:
+        st.markdown(f"**Next: {GUIDE_TITLE[step]}.** " + {
+            "upload": "Add your store's files first.",
+            "generate": "All your files are in, so you're ready to make this week's orders.",
+            "review": "Your orders are drafted. Check them and approve.",
+            "emails": "Your decisions are in. Send the approved orders to your suppliers.",
+            "deliveries": "See what's on the way and mark deliveries received.",
+        }[step])
+    st.write("")
+    c1, c2 = st.columns([1, 1.6])
+    if c1.button("Skip the guide", icon=":material/close:", use_container_width=True, key="guide_skip"):
+        guide_off()
+        st.rerun()
+    if step == "done":
+        label = "Finish"
+    elif here:
+        label = "Got it"
+    else:
+        label = f"Take me to {GUIDE_TITLE[step]}"
+    if c2.button(label, type="primary", use_container_width=True, key="guide_go",
+                 icon=":material/check:" if here or step == "done" else ":material/arrow_forward:"):
+        if step == "done":
+            guide_off()
+        elif here:
+            guide_seen(step)
+        else:
+            guide_seen(step + ":nudge")
+            ss._goto = GUIDE_PAGE[step]
+        st.rerun()
+
+
+def show_guide(page_title: str):
+    """At most one guide popup per run (Streamlit shows one dialog at a time)."""
+    step = guide_step()
+    if step is None:
+        return
+    seen = ss.guide_seen
+    if step == "upload":
+        if ss.get("tour_step") is None and "upload" not in seen and page_title == PAGES["data"].title:
+            ss.tour_step = 0
+        if ss.get("tour_step") is not None and page_title == PAGES["data"].title:
+            upload_tour()
+        return
+    here = GUIDE_PAGE[step] is None or PAGES[GUIDE_PAGE[step]].title == page_title
+    key = step if here else step + ":nudge"
+    if key in seen or (not here and step in seen):
+        return
+    ss._guide_showing = key
+    guide_popup(step, here)
+
+
+def guide_sidebar():
+    step = guide_step()
+    if step is None:
+        return
+    n = GUIDE_STEPS.index(step) + 1
+    with st.container(border=True):
+        st.caption(f"**First-week guide** · step {n} of {len(GUIDE_STEPS)}  \nNext: {GUIDE_TITLE[step]}")
+        c1, c2 = st.columns(2)
+        if GUIDE_PAGE[step] and c1.button("Go", key="gd_go", use_container_width=True, icon=":material/arrow_forward:"):
+            ss.guide_seen.discard(step)
+            ss._goto = GUIDE_PAGE[step]
+            if step == "upload":
+                ss.tour_step = 0
+            st.rerun()
+        if c2.button("Skip", key="gd_skip", use_container_width=True):
+            guide_off()
+            st.rerun()
+
+
 def _welcome_closed():
     ss.welcomed = True
-    if not ss.get("toured") and missing_required():
+    if missing_required():
         start_tour()
 
 
 @st.dialog("Welcome to ReorderDesk", width="large", on_dismiss=_welcome_closed)
 def welcome():
-    st.markdown(f"Each week, ReorderDesk turns your store's files into purchase orders for you to approve. "
-                f"Here's how it works:")
+    st.markdown("Each week, ReorderDesk turns your store's files into purchase orders for you to approve. "
+                "Here's how it works. A short guide then walks you through your first week, step by step "
+                "(you can skip it anytime).")
     for i, (icon, title, text) in enumerate(WELCOME_STEPS, 1):
         c1, c2 = st.columns([0.07, 0.93], vertical_alignment="top")
         c1.markdown(f"<div style='width:28px;height:28px;border-radius:50%;background:#0F766E;color:#fff;"
@@ -2061,16 +2256,17 @@ nav = st.navigation({
 ss._page_title = nav.title
 with st.sidebar:
     st.caption(f"**{clean(ss.company.get('name', STORE))}**  \nPlanning as of {TODAY.strftime('%b %-d, %Y')}")
+    guide_sidebar()
     c1, c2 = st.columns(2)
     if c1.button("Help", icon=":material/help:", use_container_width=True, help="How ReorderDesk works"):
-        ss.welcomed = False
+        ss.welcomed, ss.guide_on, ss.guide_seen, ss.toured = False, True, set(), False
     if c2.button("Sign out", icon=":material/logout:", use_container_width=True, key="side_signout"):
         sign_out()
 if (goto := ss.pop("_goto", None)) and PAGES[goto].title != nav.title:
     st.switch_page(PAGES[goto])
 if not ss.get("welcomed"):
     welcome()
-elif ss.get("tour_step") is not None and nav.title == PAGES["data"].title:
-    upload_tour()
+else:
+    show_guide(nav.title)
 nav.run()
 ai_panel()
