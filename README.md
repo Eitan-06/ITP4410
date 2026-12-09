@@ -29,6 +29,11 @@ columns** step maps e.g. "Qty On Hand" to `on_hand` and remembers the choice for
 `sales_history`, `open_pos`, `skus` and `suppliers` are required; `events`, `last_cycle` and `supplier_replies`
 are optional. Blank templates can be downloaded there.
 
+**Orders on the way (pipeline inventory):** when you submit, approved orders are added to your saved open
+orders, so next week's run counts them as already coming and doesn't order them twice. They stay there until you
+click **Mark received** on Deliveries; after you upload a new inventory count, the app asks whether the orders that
+were due have arrived. Uploading your own open-orders export keeps the orders you placed through ReorderDesk.
+
 **Planning date:** the real date. If the sales file is more than a week old, the Dashboard offers to plan as of
 the day after the last sale instead (also in Settings). The sample and test data sets always plan as of
 `sample_today` in `config.yaml`.

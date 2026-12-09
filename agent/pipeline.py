@@ -396,6 +396,27 @@ def _followup(run, po_id, first, sups, store) -> dict:
                     f"Thank you,\nSupply Planner, {store}"}
 
 
+OPEN_COLS = ["po_id", "supplier_id", "sku", "qty", "order_date", "expected_date", "status", "added_by"]
+
+
+def approved_as_open_orders(run: Run) -> pd.DataFrame:
+    """Approved POs as rows for the open-orders file, so next week's run counts them as already
+    on the way (pipeline inventory) instead of ordering the same stock again."""
+    rows = [{"po_id": po["po_id"], "supplier_id": po["supplier_id"], "sku": line["sku"], "qty": int(line["qty"]),
+             "order_date": run.today.isoformat(), "expected_date": str(po["requested_delivery"]),
+             "status": "sent_unconfirmed", "added_by": "ReorderDesk"}
+            for po in run.pos if po["status"] == "APPROVED" for line in po["lines"] if line["qty"] > 0]
+    return pd.DataFrame(rows, columns=OPEN_COLS)
+
+
+def merge_open_orders(current: pd.DataFrame | None, new: pd.DataFrame) -> pd.DataFrame:
+    """Add new orders to the open-orders table; resubmitting the same PO replaces its old rows."""
+    if current is None or current.empty:
+        return new.copy()
+    keep = current[~current["po_id"].isin(set(new["po_id"]))]
+    return pd.concat([keep, new], ignore_index=True).fillna("")
+
+
 # ======================================================================= 17
 def review_cycle(run: Run) -> dict:
     """Step 17: report last cycle's stockouts and excess. The planner decides what to change."""

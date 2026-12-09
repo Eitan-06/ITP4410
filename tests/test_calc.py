@@ -139,3 +139,29 @@ def test_chat_tools_return_computed_numbers():
     assert plan["order_qty"] == int(run.plan.set_index("sku").loc[sku, "order_qty"])
     assert "reorder_point" in call_tool(run, "explain_formula", {"name": "reorder point"})["formula"]
     assert "lines" in call_tool(run, "get_draft_po", {"supplier_id": "S3"})
+
+
+def test_approved_orders_become_open_orders_next_week():
+    """Pipeline inventory: an approved PO is counted as on order next week, so it isn't ordered twice."""
+    import io
+    from agent import pipeline as P
+    from agent.io import default_paths, load_config
+    from agent.llm import LLM
+    cfg = load_config()
+    llm = LLM(cfg, enabled=False)
+    run = P.run_agent(default_paths(), cfg, llm)
+    P.approve(run, {po["po_id"]: {"action": "approve"} for po in run.pos}, 0.0)
+    new = P.approved_as_open_orders(run)
+    assert len(new) == sum(len(po["lines"]) for po in run.pos)
+    cur = pd.read_csv(default_paths()["open_pos"], dtype=str, keep_default_na=False)
+    merged = P.merge_open_orders(cur, new)
+    assert len(P.merge_open_orders(merged, new)) == len(merged)          # resubmitting doesn't duplicate
+    paths = default_paths()
+    buf = io.BytesIO(merged.to_csv(index=False).encode())
+    paths["open_pos"] = buf
+    run2 = P.run_agent(paths, cfg, llm)
+    sku = new.iloc[0]["sku"]
+    before = run.plan.set_index("sku").loc[sku]
+    after = run2.plan.set_index("sku").loc[sku]
+    assert after["on_order"] == before["on_order"] + int(new[new["sku"] == sku]["qty"].sum())
+    assert after["order_qty"] <= before["order_qty"]

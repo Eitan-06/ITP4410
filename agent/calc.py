@@ -328,7 +328,7 @@ def draft_pos(plan: pd.DataFrame, cfg: dict, today: date) -> list[dict]:
             flags.append("Has lines over 2x the usual order")
         delivery = today + timedelta(days=int(first["lead_time_days"]))
         pos.append({
-            "po_id": f"DRAFT-{today:%Y%m%d}-{sid}", "supplier_id": sid,
+            "po_id": f"PO-{today:%Y%m%d}-{sid}", "supplier_id": sid,
             "supplier_name": first["supplier_name"], "supplier_email": first["supplier_email"],
             "requested_delivery": delivery.isoformat(), "lines": po_lines, "total_value": total,
             # PO-level flags (over $ limit, below supplier minimum, lines over 2x) require an

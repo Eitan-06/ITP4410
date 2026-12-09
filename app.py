@@ -839,6 +839,11 @@ def page_approve():
                 P.review_cycle(run)
                 ss.out_dir = P.save_run(run)
                 ss.db_result = store.save_cycle(run)
+                cur = saved_open_orders()
+                if cur is not None and n_app:
+                    write_open_orders(P.merge_open_orders(cur, P.approved_as_open_orders(run)))
+                    st.write(f":material/inventory: Added {n_app} approved order(s) to your open orders, "
+                             "so next week counts them as on the way")
                 status.update(label="Submitted", state="complete")
             ss.stage, ss.review17_start = "approved", time.time()
             st.rerun()
@@ -889,8 +894,124 @@ def email_card(e: dict, key: str):
                            use_container_width=True)
 
 
+# ------------------------------------------------------------------ open orders (pipeline inventory)
+def saved_open_orders() -> pd.DataFrame | None:
+    """The company's saved open-orders file, or None (demo / practice data / nothing saved)."""
+    if ss.scenario != "Your files" or "open_pos" not in ss.uploads:
+        return None
+    return pd.read_csv(io.BytesIO(ss.uploads["open_pos"][1]), dtype=str, keep_default_na=False)
+
+
+def write_open_orders(df: pd.DataFrame):
+    name = ss.uploads.get("open_pos", ("open_pos.csv", b""))[0]
+    data = df.to_csv(index=False).encode()
+    ss.uploads["open_pos"] = (name, data)
+    if not is_demo():
+        ss.company = CO.public(CO.save_file(company_slug(), "open_pos", data, name, len(df)))
+    for k in ("_snap_key", "_last_sale"):
+        ss.pop(k, None)
+
+
+def app_added_orders() -> pd.DataFrame:
+    """Open orders that ReorderDesk added on Submit (one row per PO) and that haven't been received yet."""
+    df = saved_open_orders()
+    if df is None or "added_by" not in df.columns:
+        return pd.DataFrame()
+    mine = df[df["added_by"] == "ReorderDesk"].copy()
+    if mine.empty:
+        return pd.DataFrame()
+    mine["qty"] = pd.to_numeric(mine["qty"], errors="coerce").fillna(0)
+    return (mine.groupby("po_id", sort=False)
+            .agg(supplier_id=("supplier_id", "first"), order_date=("order_date", "first"),
+                 expected_date=("expected_date", "first"), items=("sku", "nunique"), units=("qty", "sum"))
+            .reset_index())
+
+
+def mark_received(po_ids: list[str]):
+    df = saved_open_orders()
+    if df is None:
+        return
+    write_open_orders(df[~df["po_id"].isin(set(po_ids))])
+
+
+def saved_supplier_names() -> dict:
+    names = supplier_names()
+    if names or "suppliers" not in ss.uploads:
+        return names
+    try:
+        s = read_table("suppliers", io.BytesIO(ss.uploads["suppliers"][1]))
+        return {r["supplier_id"]: clean(r["name"]) for _, r in s.iterrows()}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def due_orders() -> list[str]:
+    """App-added orders whose delivery date has come (they may already be in a new inventory count)."""
+    on_way = app_added_orders()
+    if on_way.empty:
+        return []
+    due = pd.to_datetime(on_way["expected_date"], errors="coerce").dt.date <= TODAY
+    return list(on_way.loc[due, "po_id"])
+
+
+def ask_received_box():
+    """After a new inventory file: were the orders that came due already counted in it?"""
+    pending = [p for p in ss.get("_ask_received", []) if p in set(due_orders())]
+    if not pending:
+        ss.pop("_ask_received", None)
+        return
+    with st.container(border=True):
+        st.markdown("#### Did these deliveries arrive?")
+        st.caption("These orders were due by now. If their stock is already counted in the inventory file you "
+                   "just uploaded, mark them received, so they aren't counted twice (on the shelf and on the way).")
+        on_way = app_added_orders().set_index("po_id").loc[pending]
+        names = saved_supplier_names()
+        st.dataframe(pd.DataFrame({"PO": on_way.index,
+                                   "Supplier": [names.get(s, s) for s in on_way["supplier_id"]],
+                                   "Expected": [nice_date(d) for d in on_way["expected_date"]],
+                                   "Units": on_way["units"].astype(int).values}),
+                     hide_index=True, use_container_width=True)
+        c1, c2, _ = st.columns([1.3, 1, 2])
+        if c1.button("Yes, mark received", type="primary", icon=":material/inventory:", use_container_width=True):
+            mark_received(pending)
+            ss.pop("_ask_received", None)
+            st.toast(f"Marked {len(pending)} order(s) received", icon=":material/check:")
+            st.rerun()
+        if c2.button("Not yet", use_container_width=True):
+            ss.pop("_ask_received", None)
+            st.rerun()
+
+
+def on_the_way_section():
+    """Deliveries page: orders ReorderDesk added to open orders, with Mark received."""
+    on_way = app_added_orders()
+    if on_way.empty:
+        return
+    names = saved_supplier_names()
+    st.markdown("### On the way")
+    st.caption("Orders you approved in ReorderDesk. They count as stock on the way (pipeline inventory) in "
+               "every new cycle until you mark them received, so nothing is ordered twice.")
+    for _, r in on_way.iterrows():
+        exp = pd.to_datetime(r["expected_date"], errors="coerce")
+        late = pd.notna(exp) and exp.date() < TODAY
+        late_tag = " · <b style='color:#B45309'>past due</b>" if late else ""
+        with st.container(border=True):
+            c1, c2 = st.columns([4, 1.3], vertical_alignment="center")
+            c1.markdown(f"**{r['po_id']}** · {names.get(r['supplier_id'], r['supplier_id'])}  \n"
+                        f"<span class='rd-muted'>{int(r['items'])} items · {int(r['units']):,} units · ordered "
+                        f"{nice_date(r['order_date'])} · expected {nice_date(r['expected_date'])}{late_tag}</span>",
+                        unsafe_allow_html=True)
+            if c2.button("Mark received", key=f"recv_{r['po_id']}", icon=":material/check:",
+                         use_container_width=True):
+                mark_received([r["po_id"]])
+                st.toast(f"{r['po_id']} marked received", icon=":material/check:")
+                st.rerun()
+    st.write("")
+
+
 def page_deliveries():
     page_header("Deliveries", "Open purchase orders and what suppliers have told us.")
+    on_the_way_section()
     if needs_run("Supplier confirmations are checked as part of this week's cycle."):
         return
     run = ss.run
@@ -1078,11 +1199,20 @@ def is_demo() -> bool:
 
 def save_upload(key: str, orig_name: str, df: pd.DataFrame, mapping: dict):
     """Validate a file already in our column names, keep it for this session and save it to the company."""
+    if key == "open_pos":                       # keep orders placed through ReorderDesk that the export lacks
+        mine = saved_open_orders()
+        if mine is not None and "added_by" in mine.columns:
+            mine = mine[(mine["added_by"] == "ReorderDesk") & ~mine["po_id"].isin(set(df["po_id"]))]
+            if len(mine):
+                df = pd.concat([df.astype(str), mine], ignore_index=True).fillna("")
+                st.toast(f"Kept {mine['po_id'].nunique()} order(s) you placed in ReorderDesk", icon=":material/inventory:")
     data = COL.to_csv_bytes(df)
     read_table(key, io.BytesIO(data))           # raises DataError with a plain message if it's unusable
     ss.uploads[key] = (orig_name, data)
     if not is_demo():
         ss.company = CO.public(CO.save_file(company_slug(), key, data, orig_name, len(df), mapping))
+    if key == "inventory" and due_orders():
+        ss._ask_received = due_orders()
     for k in ("_snap_key", "_last_sale"):
         ss.pop(k, None)
 
@@ -1195,6 +1325,7 @@ def page_data():
                            help="One CSV per file with ReorderDesk's column headers, ready to fill in.")
     for pend in list(ss.get("_pending", [])):
         match_columns(pend)
+    ask_received_box()
 
     paths = build_paths(fill_optional=False)
     meta = (ss.company or {}).get("files") or {}
