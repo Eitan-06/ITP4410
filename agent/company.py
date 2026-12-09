@@ -235,6 +235,14 @@ def save_file(slug: str, key: str, csv_bytes: bytes, original_name: str, rows: i
     return profile
 
 
+def save_recipe(slug: str, saved: dict) -> dict:
+    """Remember how this company's exports convert, so next week's are converted without AI."""
+    profile = load(slug)
+    profile["convert_recipe"] = saved
+    save(profile)
+    return profile
+
+
 def load_files(profile: dict) -> dict[str, tuple[str, bytes]]:
     """key -> (display name, bytes) for every saved file."""
     out = {}

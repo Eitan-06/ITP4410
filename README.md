@@ -29,6 +29,14 @@ columns** step maps e.g. "Qty On Hand" to `on_hand` and remembers the choice for
 `sales_history`, `open_pos`, `skus` and `suppliers` are required; `events`, `last_cycle` and `supplier_replies`
 are optional. Blank templates can be downloaded there.
 
+**Convert any export (AI):** on Data sources, **Convert other files with AI** takes whatever the store's
+system exports (Excel or CSV from Square, Shopify, Clover, Lightspeed, QuickBooks or a spreadsheet; title rows,
+`$` amounts and transaction-level sales are fine) and builds ReorderDesk's files. Only column names and a few
+sample rows go to Claude, which returns a recipe (which table and column feeds each field, estimates for missing
+ones such as shelf life by category). The code applies it to every row, lists each assumption for review, and
+nothing is saved until the planner clicks Save. The recipe is remembered per company, so next week's identical
+exports convert without an AI call. Example exports: `data/messy_exports/`.
+
 **Orders on the way (pipeline inventory):** when you submit, approved orders are added to your saved open
 orders, so next week's run counts them as already coming and doesn't order them twice. They stay there until you
 click **Mark received** on Deliveries; after you upload a new inventory count, the app asks whether the orders that

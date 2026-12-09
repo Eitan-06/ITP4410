@@ -21,6 +21,7 @@ import streamlit as st
 from agent import pipeline as P
 from agent import assistant as A
 from agent import columns as COL
+from agent import convert as CONV
 from agent import company as CO
 from agent import review as R
 from agent import store
@@ -1226,9 +1227,9 @@ def take_uploads(ups):
         seen.add(up.file_id)
         data = up.getvalue()
         try:
-            df = COL.read_any(data)
+            df = COL.read_any(data, up.name)
         except Exception as exc:  # noqa: BLE001
-            st.warning(f"{up.name} couldn't be read as a CSV file ({str(exc)[:120]}).")
+            st.warning(f"{up.name} couldn't be read ({str(exc)[:120]}).")
             continue
         key = COL.guess_key(up.name, list(df.columns))
         if key:
@@ -1249,7 +1250,7 @@ def take_uploads(ups):
 
 def match_columns(pend: dict):
     """The 'match your columns' step for one uploaded file."""
-    df = COL.read_any(pend["data"])
+    df = COL.read_any(pend["data"], pend["name"])
     cols = list(df.columns)
     pid = pend["id"]
     with st.container(border=True):
@@ -1303,6 +1304,110 @@ def match_columns(pend: dict):
             st.rerun()
 
 
+# ------------------------------------------------------------------ AI file converter
+CONVERT_ORDER = ["inventory", "sales_history", "open_pos", "skus", "suppliers", "events"]
+
+
+def convert_section():
+    """Upload any exports; the AI writes a recipe from the headers + a few rows, the code builds the files."""
+    with st.container(border=True):
+        st.markdown("#### Convert your exports")
+        st.caption("Upload what your system already gives you, in any layout: Excel or CSV exports from your point "
+                   "of sale or inventory system (Square, Shopify, Clover, Lightspeed, QuickBooks…) or your own "
+                   "spreadsheets. One file can feed several of ours, e.g. an item export gives inventory, items and "
+                   "suppliers. **Only column names and the first few rows go to the AI**: it writes a recipe, and "
+                   "the app applies it to every row, so your numbers aren't retyped. Nothing is saved until you "
+                   "review it.")
+        ups = st.file_uploader("Your exports", type=CONV.FORMATS, accept_multiple_files=True,
+                               label_visibility="collapsed", key=f"conv_up_{ss.get('_conv_gen', 0)}")
+        llm = get_llm()
+        if not llm.available:
+            st.info("AI is off, so files are matched by column names only (nothing combined or estimated). "
+                    "Connect Claude in Settings for the full converter.", icon=":material/info:")
+        if st.button("Convert", type="primary", icon=":material/auto_awesome:", disabled=not ups):
+            with st.spinner("Reading your files and building ReorderDesk's files…"):
+                try:
+                    tables = CONV.read_sources([(u.name, u.getvalue()) for u in ups])
+                    if not tables:
+                        raise DataError("No tables with data were found in those files.")
+                    recipe = CONV.reuse((ss.company or {}).get("convert_recipe"), tables)
+                    used_ai = False
+                    if recipe is None and llm.available:
+                        recipe = CONV.ai_recipe(tables, llm, cfg.get("business_type", "store"))
+                        used_ai = recipe is not None
+                    recipe = recipe or CONV.rules_recipe(tables)
+                    ss._conv = {"results": CONV.convert(tables, recipe), "summary": recipe.get("summary", ""),
+                                "ai": used_ai, "keep": CONV.remember(recipe, tables) if used_ai else None}
+                except DataError as exc:
+                    ss._conv = None
+                    st.error(str(exc), icon=":material/error:")
+        res = (ss.get("_conv") or {}).get("results")
+        if not res:
+            return
+        st.markdown("##### What it built")
+        if ss._conv["summary"]:
+            st.info(ss._conv["summary"], icon=":material/auto_awesome:" if ss._conv["ai"] else ":material/rule:")
+        good = {}
+        for key in CONVERT_ORDER:
+            r = res.get(key)
+            label = FILE_LABELS[key]
+            if r is None or (r["df"] is not None and r["df"].empty and key not in ("open_pos",)):
+                if key not in OPTIONAL and key != "events":
+                    st.markdown(f":material/remove: **{label}**: not found in these files. Upload it separately.")
+                continue
+            if r["error"]:
+                st.markdown(f":red[:material/error:] **{label}**: {r['error']}")
+                continue
+            good[key] = r
+            n = len(r["df"])
+            replaces = " · replaces your current file" if key in ss.uploads and ss.scenario == "Your files" else ""
+            src = f"from {r['source']}" if n else "empty, nothing on order"
+            with st.expander(f":material/check_circle: **{label}** · {n:,} rows · {src}{replaces}",
+                             expanded=False):
+                for note in r["notes"]:
+                    st.markdown(f"- :orange[:material/warning:] {note}")
+                if n:
+                    st.dataframe(r["df"].head(50), hide_index=True, use_container_width=True, height=220)
+                else:
+                    st.caption("Empty file (allowed: nothing on order right now).")
+        checks = sum(len(r["notes"]) for r in good.values())
+        if checks:
+            st.caption(f":orange[:material/warning:] {checks} assumption(s) above. Open each file to check them; you "
+                       "can fix any value later by uploading a corrected file.")
+        c1, c2, c3 = st.columns([1.3, 1.3, 1])
+        if c1.button(f"Save {len(good)} file(s)", type="primary", icon=":material/save:", disabled=not good,
+                     use_container_width=True):
+            if ss.scenario != "Your files":
+                ss.scenario = "Your files"
+            saved, errors = 0, []
+            for key, r in good.items():
+                try:
+                    save_upload(key, f"{SCHEMA[key][0]} (converted from {r['source']})", r["df"], {})
+                    saved += 1
+                except DataError as exc:
+                    errors.append(str(exc))
+            for e in errors:
+                st.error(e)
+            if ss._conv.get("keep") and not is_demo() and saved:
+                ss.company = CO.public(CO.save_recipe(company_slug(), ss._conv["keep"]))
+            ss._conv, ss._convert = None, False
+            ss._conv_gen = ss.get("_conv_gen", 0) + 1
+            ss.pop("_snap_key", None)
+            st.toast(f"Saved {saved} converted file(s)", icon=":material/check:")
+            if not errors:
+                st.rerun()
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for key, r in good.items():
+                z.writestr(SCHEMA[key][0], r["df"].to_csv(index=False))
+        c2.download_button("Download as CSVs (.zip)", buf.getvalue(), file_name="reorderdesk_converted.zip",
+                           icon=":material/download:", use_container_width=True)
+        if c3.button("Start over", use_container_width=True):
+            ss._conv = None
+            ss._conv_gen = ss.get("_conv_gen", 0) + 1
+            st.rerun()
+
+
 def page_data():
     page_header("Data sources", "The files ReorderDesk reads each cycle.")
     run = ss.run
@@ -1325,12 +1430,21 @@ def page_data():
         st.caption(f"Drop in your CSV exports, with any file and column names: you'll match the columns once and "
                    f"we remember it. Files are saved {where}, so you don't need to upload them again next week. "
                    f"Uploading a file again replaces it.")
-        ups = st.file_uploader("CSV files", type="csv", accept_multiple_files=True, label_visibility="collapsed",
+        ups = st.file_uploader("CSV or Excel files", type=["csv", "xlsx", "xls", "tsv"], accept_multiple_files=True, label_visibility="collapsed",
                                key=f"up_{ss.get('_up_gen', 0)}")
         take_uploads(ups)
-        st.download_button("Download blank templates (.zip)", template_zip(), file_name="reorderdesk_templates.zip",
-                           icon=":material/download:",
+        b1, b2, _ = st.columns([1.25, 1.25, 1])
+        if b1.button("Convert other files with AI", icon=":material/auto_awesome:", use_container_width=True,
+                     type="secondary" if ss.get("_convert") else "primary",
+                     help="Upload whatever your system exports (any layout, Excel or CSV) and the AI builds the "
+                          "files for you."):
+            ss._convert = not ss.get("_convert")
+            st.rerun()
+        b2.download_button("Download blank templates (.zip)", template_zip(), file_name="reorderdesk_templates.zip",
+                           icon=":material/download:", use_container_width=True,
                            help="One CSV per file with ReorderDesk's column headers, ready to fill in.")
+    if ss.get("_convert"):
+        convert_section()
     for pend in list(ss.get("_pending", [])):
         match_columns(pend)
     ask_received_box()
@@ -1816,7 +1930,8 @@ def plan_date() -> date:
 WELCOME_STEPS = [
     (":material/upload_file:", "Add your files (once)",
      "In **Data sources**, drop in your CSV exports: inventory, sales, open orders, items and suppliers. "
-     "Any column names work: you match them once and it remembers. Files are **saved to your company**, "
+     "Any layout works: match columns once, or let **Convert other files with AI** build them from your exports. "
+     "Files are **saved to your company**, "
      "so next week you only upload what changed. No files yet? Download the blank templates, or try the sample store."),
     (":material/sell:", "Add promotions (optional)",
      "On the **Dashboard**, add in-store deals the files don't show, so it orders enough stock."),
@@ -1850,8 +1965,9 @@ TOUR = [
      "3. **Open orders**: orders placed that haven't arrived yet\n"
      "4. **Item list**: each item's supplier, cost, case size, minimum order and shelf life\n"
      "5. **Supplier list**: each supplier's email, lead time and minimum order\n\n"
-     "Optional: promotions, last week's results, supplier replies. "
-     "No files? **Download blank templates** under the upload box."),
+     "Optional: promotions, last week's results, supplier replies.\n\n"
+     "**Your system's exports look different?** Click **Convert other files with AI** and upload them as they are "
+     "(Excel or CSV, any layout). It builds these files for you to check. No files at all? **Download blank templates**."),
     (":material/compare_arrows:", "Match your columns (only once)",
      "Your columns don't need our names. If the app isn't sure what a column is, a **Match columns** box opens: "
      "pick which of your columns is the item ID, the quantity, and so on, then click **Save this file**. "

@@ -1,0 +1,292 @@
+{
+ "files": [
+  {
+   "target": "inventory",
+   "source": "item_library.xlsx",
+   "mode": "rows",
+   "key": [],
+   "columns": [
+    {
+     "target": "sku",
+     "from": "SKU",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "on_hand",
+     "from": "Current Quantity Main St",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    }
+   ],
+   "assumed": []
+  },
+  {
+   "target": "sales_history",
+   "source": "sales_transactions.csv",
+   "mode": "sum",
+   "key": [
+    "date",
+    "sku"
+   ],
+   "columns": [
+    {
+     "target": "date",
+     "from": "Date",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "sku",
+     "from": "SKU",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "units_sold",
+     "from": "Qty",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    }
+   ],
+   "assumed": []
+  },
+  {
+   "target": "open_pos",
+   "source": null,
+   "mode": "rows",
+   "key": [],
+   "columns": [
+    {
+     "target": "po_id",
+     "from": null,
+     "value": "",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "supplier_id",
+     "from": null,
+     "value": "",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "sku",
+     "from": null,
+     "value": "",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "qty",
+     "from": null,
+     "value": "0",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "order_date",
+     "from": null,
+     "value": "",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "expected_date",
+     "from": null,
+     "value": "",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "status",
+     "from": null,
+     "value": "open",
+     "lookup_from": null,
+     "lookup": []
+    }
+   ],
+   "assumed": [
+    "No open purchase orders in your files, so the open orders file is empty."
+   ]
+  },
+  {
+   "target": "skus",
+   "source": "item_library.xlsx",
+   "mode": "distinct",
+   "key": [
+    "sku"
+   ],
+   "columns": [
+    {
+     "target": "sku",
+     "from": "SKU",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "name",
+     "from": "Item Name",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "category",
+     "from": "Category",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "supplier_id",
+     "from": "Default Vendor Name",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "unit_cost",
+     "from": "Default Unit Cost",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "shelf_life_days",
+     "from": null,
+     "value": "365",
+     "lookup_from": "Category",
+     "lookup": [
+      {
+       "match": "bakery",
+       "value": "5"
+      },
+      {
+       "match": "beverages",
+       "value": "270"
+      },
+      {
+       "match": "dairy",
+       "value": "14"
+      },
+      {
+       "match": "dry goods",
+       "value": "365"
+      },
+      {
+       "match": "frozen",
+       "value": "180"
+      },
+      {
+       "match": "household",
+       "value": "730"
+      },
+      {
+       "match": "meat",
+       "value": "5"
+      },
+      {
+       "match": "produce",
+       "value": "7"
+      },
+      {
+       "match": "snacks",
+       "value": "180"
+      }
+     ]
+    },
+    {
+     "target": "case_pack",
+     "from": "Units Per Case",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "moq_units",
+     "from": null,
+     "value": "1",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "standard_order_qty",
+     "from": null,
+     "value": "0",
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "unit_price",
+     "from": "Price",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    }
+   ],
+   "assumed": [
+    "Shelf life is an estimate by category (bakery 5, beverages 270, dairy 14, dry goods 365, frozen 180, household 730, meat 5, produce 7, snacks 180); please check.",
+    "Minimum order units set to 1 for all items: not in your files.",
+    "Standard order quantity set to 0 for all items: not in your files.",
+    "Vendor name is used as supplier ID."
+   ]
+  },
+  {
+   "target": "suppliers",
+   "source": "vendors.xlsx",
+   "mode": "distinct",
+   "key": [
+    "supplier_id"
+   ],
+   "columns": [
+    {
+     "target": "supplier_id",
+     "from": "Vendor Name",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "name",
+     "from": "Vendor Name",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "email",
+     "from": "Contact Email",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "lead_time_days",
+     "from": "Lead Time (days)",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    },
+    {
+     "target": "min_order_value",
+     "from": "Minimum Order ($)",
+     "value": null,
+     "lookup_from": null,
+     "lookup": []
+    }
+   ],
+   "assumed": [
+    "Vendor name is used as supplier ID in both the suppliers and skus files."
+   ]
+  }
+ ],
+ "summary": "I built inventory, sales history, items, and suppliers files from your item library, sales transactions, and vendor list; open orders is empty since none were uploaded. Please check the estimated shelf lives, the default minimum order units (1) and standard order quantity (0), and that the on-hand counts are current (no count date was provided)."
+}

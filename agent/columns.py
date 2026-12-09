@@ -95,8 +95,15 @@ def wanted(key: str) -> tuple[list[str], list[str]]:
     return list(SCHEMA[key][1]), EXTRA.get(key, [])
 
 
-def read_any(data: bytes) -> pd.DataFrame:
-    """Read an uploaded CSV as text, whatever its headers."""
+def read_any(data: bytes, name: str = "file.csv") -> pd.DataFrame:
+    """Read an uploaded file as text, whatever its headers. CSV directly; Excel / TSV / JSON via the
+    converter's reader (first table, title rows skipped)."""
+    if name.rsplit(".", 1)[-1].lower() not in ("csv", ""):
+        from .convert import read_sources
+        tables = read_sources([(name, data)])
+        if not tables:
+            raise ValueError("no table found in the file")
+        return next(iter(tables.values()))
     df = pd.read_csv(io.BytesIO(data), dtype=str, keep_default_na=False)
     df.columns = [str(c).strip() for c in df.columns]
     return df
