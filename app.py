@@ -1841,8 +1841,8 @@ WELCOME_TIPS = [
 
 TOUR = [
     (":material/upload_file:", "Where your files go",
-     "You're on **Data sources**. Behind this popup is the **Upload your files** box. Drag your CSV files onto it, "
-     "or click **Browse files** to pick them. You can add them all at once."),
+     "You're on **Data sources**. Behind this popup is the **Upload your files** box. Click its **Upload** button "
+     "and pick your CSV files, or drag them onto the box. You can add them all at once."),
     (":material/checklist:", "The 5 files you need",
      "Export these from your store's system as CSV (Excel: **File → Save As → CSV**):\n\n"
      "1. **Inventory**: how many of each item are in the store now\n"
