@@ -1,0 +1,6 @@
+supplier_id,name,email,lead_time_days,min_order_value,order_days
+S1,Greenvale Produce Co (fictional),orders.s1@example.com,2,150,Mon/Thu
+S2,Bayside Dairy & Bakery (fictional),orders.s2@example.com,2,200,Mon/Wed/Fri
+S3,Ridgeline Meats & Frozen (fictional),orders.s3@example.com,3,300,Mon/Thu
+S4,Harbor Dry Goods Distributing (fictional),orders.s4@example.com,5,400,Mon
+S5,Summit Beverage Supply (fictional),orders.s5@example.com,4,250,Tue

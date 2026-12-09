@@ -1,0 +1,19 @@
+event_id,name,start,end,scope_type,scope_value,lift_pct
+E01,Thanksgiving week,2026-11-21,2026-11-26,sku,G0056,400
+E02,Thanksgiving week,2026-11-21,2026-11-26,sku,G0004,300
+E03,Thanksgiving week,2026-11-21,2026-11-26,sku,G0003,150
+E04,Thanksgiving week,2026-11-21,2026-11-26,sku,G0086,250
+E05,Thanksgiving week,2026-11-21,2026-11-26,sku,G0071,250
+E06,Thanksgiving week,2026-11-21,2026-11-26,sku,G0087,300
+E07,Thanksgiving week,2026-11-21,2026-11-26,sku,G0028,120
+E08,Thanksgiving week,2026-11-21,2026-11-26,sku,G0103,300
+E09,Thanksgiving week,2026-11-21,2026-11-26,sku,G0015,150
+E10,Thanksgiving week,2026-11-21,2026-11-26,sku,G0102,200
+E11,Thanksgiving week,2026-11-21,2026-11-26,sku,G0045,150
+E12,Thanksgiving week,2026-11-21,2026-11-26,sku,G0053,300
+E13,Weekend beverage promo,2026-11-20,2026-11-22,category,beverages,30
+E14,Thanksgiving bakery demand,2026-11-24,2026-11-26,category,bakery,40
+E15,Holiday baking promo,2026-12-01,2026-12-14,sku,G0088,60
+E16,Holiday baking promo,2026-12-01,2026-12-14,sku,G0089,60
+E17,Holiday baking promo,2026-12-01,2026-12-14,sku,G0029,60
+E18,Holiday baking promo,2026-12-01,2026-12-14,sku,G0090,60

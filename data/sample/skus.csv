@@ -1,0 +1,151 @@
+sku,name,category,supplier_id,unit_cost,unit_price,shelf_life_days,case_pack,moq_units,standard_order_qty
+G0001,Bananas (lb),produce,S1,2.8,4.18,8,18,36,36
+G0002,Gala Apples (lb),produce,S1,3.42,4.43,11,18,18,18
+G0003,Russet Potatoes 5lb,produce,S1,1.55,2.38,12,10,10,50
+G0004,Fresh Cranberries 12oz,produce,S1,1.1,1.69,9,10,10,10
+G0005,Yellow Onions 3lb,produce,S1,2.75,4.3,7,18,18,72
+G0006,Carrots 2lb,produce,S1,1.0,1.3,8,12,12,24
+G0007,Romaine Hearts 3ct,produce,S1,2.71,3.74,12,12,12,24
+G0008,Baby Spinach 5oz,produce,S1,0.99,1.32,6,12,12,24
+G0009,Roma Tomatoes (lb),produce,S1,1.76,2.39,11,10,10,10
+G0010,Avocados (each),produce,S1,2.89,4.3,8,24,48,48
+G0011,Lemons (each),produce,S1,1.02,1.51,5,24,24,48
+G0012,Limes (each),produce,S1,2.82,3.66,8,18,36,36
+G0013,Celery (bunch),produce,S1,2.47,3.75,8,18,18,18
+G0014,Broccoli Crowns (lb),produce,S1,2.12,2.67,9,10,10,80
+G0015,Sweet Potatoes (lb),produce,S1,1.07,1.43,8,12,24,12
+G0016,Green Beans (lb),produce,S1,1.27,1.84,7,24,24,48
+G0017,Strawberries 1lb,produce,S1,2.46,3.22,8,12,24,60
+G0018,Blueberries 6oz,produce,S1,0.68,0.89,10,24,24,72
+G0019,Red Grapes (lb),produce,S1,0.87,1.2,10,12,12,48
+G0020,Cucumbers (each),produce,S1,2.35,3.03,7,18,18,18
+G0021,Bell Peppers (each),produce,S1,3.22,5.12,10,12,12,24
+G0022,Garlic (head),produce,S1,2.62,3.36,8,24,24,48
+G0023,Mushrooms 8oz,produce,S1,1.81,2.63,6,18,18,72
+G0024,Navel Oranges (lb),produce,S1,3.06,4.29,11,10,10,20
+G0025,Fresh Herbs Bunch,produce,S1,2.21,3.08,10,10,20,20
+G0026,Whole Milk Gallon,dairy,S2,3.17,4.08,16,6,6,36
+G0027,2% Milk Gallon,dairy,S2,1.68,2.3,27,6,6,30
+G0028,Heavy Cream Quart,dairy,S2,1.0,1.52,28,6,12,18
+G0029,Salted Butter 1lb,dairy,S2,3.14,4.55,19,24,24,48
+G0030,Large Eggs Dozen,dairy,S2,2.13,2.99,16,24,48,24
+G0031,Cheddar Block 8oz,dairy,S2,4.7,6.79,27,6,12,24
+G0032,Shredded Mozzarella 8oz,dairy,S2,3.99,6.0,15,6,6,24
+G0033,Greek Yogurt 32oz,dairy,S2,1.4,1.77,27,12,12,12
+G0034,Sour Cream 16oz,dairy,S2,2.61,3.55,25,6,6,54
+G0035,Cream Cheese 8oz,dairy,S2,2.24,3.53,19,12,12,24
+G0036,Half & Half Pint,dairy,S2,1.11,1.73,18,6,6,12
+G0037,Oat Milk Half Gallon,dairy,S2,5.0,6.8,26,6,6,48
+G0038,String Cheese 12ct,dairy,S2,3.94,5.95,17,12,12,60
+G0039,Cottage Cheese 16oz,dairy,S2,5.21,8.03,14,24,24,144
+G0040,Unsalted Butter 1lb,dairy,S2,1.72,2.34,21,12,12,12
+G0041,Parmesan Wedge 6oz,dairy,S2,5.37,6.74,19,12,12,36
+G0042,Whipped Cream Can,dairy,S2,1.51,2.16,22,6,6,12
+G0043,Vanilla Yogurt 4pk,dairy,S2,3.57,5.36,13,12,12,24
+G0044,Sandwich Bread Loaf,bakery,S2,1.63,2.26,4,8,8,32
+G0045,Dinner Rolls 12ct,bakery,S2,2.81,3.79,6,8,8,104
+G0046,Sourdough Loaf,bakery,S2,1.28,1.65,6,8,16,32
+G0047,Bagels 6ct,bakery,S2,2.58,4.07,7,6,6,138
+G0048,Hamburger Buns 8ct,bakery,S2,2.74,3.53,7,8,8,56
+G0049,Tortillas 10ct,bakery,S2,3.83,5.6,4,8,8,16
+G0050,Croissants 4ct,bakery,S2,3.19,4.72,5,6,6,12
+G0051,Muffins 4ct,bakery,S2,2.7,4.08,4,8,8,16
+G0052,English Muffins 6ct,bakery,S2,1.55,2.02,4,12,12,24
+G0053,Pumpkin Pie 9in,bakery,S2,2.22,2.9,4,12,12,48
+G0054,Apple Pie 9in,bakery,S2,1.71,2.17,4,8,8,40
+G0055,Baguette,bakery,S2,1.38,1.92,6,8,8,96
+G0056,Whole Turkey (each),meat,S3,8.55,10.82,8,8,8,16
+G0057,Chicken Breast (lb),meat,S3,5.6,7.82,5,4,8,116
+G0058,Ground Beef 1lb,meat,S3,7.11,10.96,6,8,16,16
+G0059,Pork Chops (lb),meat,S3,13.17,20.62,4,8,8,40
+G0060,Bacon 12oz,meat,S3,11.82,18.0,7,6,12,36
+G0061,Chicken Thighs (lb),meat,S3,8.9,12.57,6,4,4,80
+G0062,Ham Half (each),meat,S3,10.04,14.23,5,4,4,28
+G0063,Ground Turkey 1lb,meat,S3,5.56,7.59,5,6,6,78
+G0064,Salmon Fillet (lb),meat,S3,10.54,16.56,5,4,4,52
+G0065,Italian Sausage 1lb,meat,S3,6.61,9.77,6,6,6,132
+G0066,Deli Turkey 8oz,meat,S3,8.86,13.35,7,8,8,16
+G0067,Ribeye Steak (lb),meat,S3,10.64,15.59,8,6,12,42
+G0068,Hot Dogs 8ct,meat,S3,10.98,14.25,4,6,6,12
+G0069,Chicken Wings 2lb,meat,S3,11.81,18.05,6,6,6,60
+G0070,Stew Beef (lb),meat,S3,5.79,8.49,6,8,8,24
+G0071,Pie Crust 2ct,frozen,S3,4.74,6.79,273,6,6,6
+G0072,Frozen Peas 12oz,frozen,S3,5.96,9.39,256,8,16,8
+G0073,Frozen Pizza,frozen,S3,2.41,3.37,168,12,12,48
+G0074,Vanilla Ice Cream 1.5qt,frozen,S3,5.29,8.02,222,12,12,48
+G0075,Frozen Corn 12oz,frozen,S3,3.69,4.8,217,8,8,40
+G0076,Frozen Berries 16oz,frozen,S3,4.08,5.89,232,12,12,144
+G0077,Waffles 10ct,frozen,S3,5.86,9.35,253,8,8,32
+G0078,Frozen Fries 32oz,frozen,S3,6.75,9.94,175,8,16,200
+G0079,Chicken Nuggets 2lb,frozen,S3,4.86,6.85,298,6,6,24
+G0080,Frozen Burritos 4ct,frozen,S3,3.34,4.53,249,12,12,24
+G0081,Mixed Vegetables 16oz,frozen,S3,5.86,9.13,173,8,8,8
+G0082,Frozen Shrimp 1lb,frozen,S3,6.15,7.88,172,6,6,36
+G0083,Ice Pops 12ct,frozen,S3,1.95,2.97,202,6,6,18
+G0084,Frozen Lasagna,frozen,S3,6.54,8.19,291,6,12,36
+G0085,Fish Sticks 24ct,frozen,S3,4.95,7.66,323,12,24,12
+G0086,Canned Pumpkin 15oz,dry goods,S4,4.97,7.43,688,24,24,48
+G0087,Stuffing Mix 6oz,dry goods,S4,1.01,1.49,361,12,12,72
+G0088,All-Purpose Flour 5lb,dry goods,S4,1.61,2.17,601,24,24,24
+G0089,Sugar 4lb,dry goods,S4,5.9,8.65,545,24,48,48
+G0090,Brown Sugar 2lb,dry goods,S4,5.4,6.92,590,12,12,48
+G0091,Pasta Spaghetti 1lb,dry goods,S4,5.9,8.69,476,24,24,72
+G0092,Marinara Sauce 24oz,dry goods,S4,1.55,2.25,696,12,12,36
+G0093,Long Grain Rice 2lb,dry goods,S4,4.18,5.97,694,12,12,36
+G0094,Canned Black Beans,dry goods,S4,3.27,4.41,323,12,12,36
+G0095,Chicken Broth 32oz,dry goods,S4,3.03,4.22,545,24,24,48
+G0096,Peanut Butter 16oz,dry goods,S4,1.93,2.44,535,24,24,24
+G0097,Strawberry Jam 18oz,dry goods,S4,3.27,4.74,371,12,12,24
+G0098,Cereal Family Size,dry goods,S4,4.17,6.36,564,24,24,72
+G0099,Rolled Oats 42oz,dry goods,S4,3.04,4.35,552,24,24,288
+G0100,Olive Oil 500ml,dry goods,S4,5.41,7.75,685,12,12,36
+G0101,Canned Tuna 5oz,dry goods,S4,2.44,3.77,647,24,48,72
+G0102,Gravy Mix,dry goods,S4,2.26,3.07,420,24,24,48
+G0103,Cranberry Sauce Can,dry goods,S4,0.88,1.21,643,12,12,12
+G0104,Evaporated Milk 12oz,dry goods,S4,3.92,6.21,323,24,24,24
+G0105,Baking Soda 1lb,dry goods,S4,4.81,7.2,410,12,12,60
+G0106,Vanilla Extract 2oz,dry goods,S4,4.13,5.92,274,12,12,72
+G0107,Cinnamon 2oz,dry goods,S4,1.66,2.4,647,12,12,84
+G0108,Specialty Saffron 1g,dry goods,S4,5.95,8.26,333,24,48,24
+G0109,Mac & Cheese Box,dry goods,S4,4.73,6.16,465,12,12,132
+G0110,Canned Corn,dry goods,S4,5.52,7.46,290,24,24,24
+G0111,Sparkling Water 12pk,beverages,S5,2.89,3.86,271,24,24,24
+G0112,Cola 12pk,beverages,S5,3.09,4.69,300,12,24,24
+G0113,Orange Juice 52oz,beverages,S5,2.03,3.14,280,24,24,72
+G0114,Apple Cider Half Gallon,beverages,S5,3.6,5.65,338,24,24,48
+G0115,Bottled Water 24pk,beverages,S5,3.92,5.45,243,12,12,24
+G0116,Coffee Ground 12oz,beverages,S5,3.06,4.03,213,12,24,60
+G0117,Black Tea 20ct,beverages,S5,4.22,6.16,263,24,48,48
+G0118,Lemonade 52oz,beverages,S5,1.68,2.68,310,6,6,42
+G0119,Sports Drink 8pk,beverages,S5,2.46,3.7,321,24,24,48
+G0120,Ginger Ale 2L,beverages,S5,3.65,5.5,341,12,12,60
+G0121,Cold Brew 32oz,beverages,S5,2.76,4.4,301,24,24,168
+G0122,Cranberry Juice 64oz,beverages,S5,3.46,4.48,319,24,48,24
+G0123,Hot Cocoa Mix 8ct,beverages,S5,3.63,5.13,271,24,24,48
+G0124,Energy Drink 4pk,beverages,S5,2.21,3.19,327,6,6,78
+G0125,Coconut Water 1L,beverages,S5,4.21,5.81,333,12,24,48
+G0126,Tortilla Chips 13oz,snacks,S4,1.33,2.02,242,24,24,24
+G0127,Potato Chips 8oz,snacks,S4,3.22,4.29,264,12,12,36
+G0128,Pretzels 16oz,snacks,S4,3.57,5.31,120,12,24,48
+G0129,Microwave Popcorn 3ct,snacks,S4,2.2,2.93,282,24,24,96
+G0130,Halloween Candy Bag,snacks,S4,2.04,2.97,274,24,24,48
+G0131,Granola Bars 6ct,snacks,S4,1.82,2.33,280,24,24,24
+G0132,Trail Mix 10oz,snacks,S4,3.15,4.26,266,12,12,108
+G0133,Crackers 9oz,snacks,S4,1.41,1.96,224,12,12,12
+G0134,Salsa Jar 16oz,snacks,S4,2.49,3.17,144,12,12,156
+G0135,Chocolate Bar 3.5oz,snacks,S4,1.05,1.44,202,12,12,36
+G0136,Cookies 13oz,snacks,S4,3.88,5.24,256,24,24,24
+G0137,Mixed Nuts 10oz,snacks,S4,1.71,2.45,178,24,24,48
+G0138,Fruit Snacks 10ct,snacks,S4,2.77,3.7,238,24,24,24
+G0139,Rice Cakes,snacks,S4,1.47,2.13,278,12,12,48
+G0140,Gift Card Holder,snacks,S4,3.35,5.35,199,24,24,24
+G0141,Paper Towels 6pk,household,S4,7.61,10.01,1059,12,12,24
+G0142,Toilet Paper 12pk,household,S4,2.26,3.23,965,6,6,24
+G0143,Dish Soap 20oz,household,S4,1.77,2.24,1080,12,12,24
+G0144,Aluminum Foil 75ft,household,S4,1.99,2.71,891,12,24,36
+G0145,Trash Bags 30ct,household,S4,2.34,3.5,864,12,12,72
+G0146,Zip Bags Gallon,household,S4,3.77,4.71,868,6,12,36
+G0147,Laundry Detergent 64oz,household,S4,7.97,11.33,720,6,6,24
+G0148,Sponges 3pk,household,S4,4.73,6.34,1013,12,12,12
+G0149,Napkins 200ct,household,S4,3.32,4.42,900,12,12,24
+G0150,Plastic Wrap 200ft,household,S4,8.48,12.71,738,6,6,18

@@ -1,0 +1,50 @@
+# ReorderDesk settings. Every number the agent uses lives here
+# so you can explain and change it in Q&A.
+
+store_name: "Hilltop Neighborhood Market (fictional)"
+business_type: "grocery store"  # what kind of business this is, e.g. "hardware store", "pharmacy", "cafe".
+                                # The AI uses it in its wording; the ordering math is the same for any business.
+# The planning date is the real date (today) for a company's own files.
+# The sample / test data sets are frozen in time, so they always plan as of this date:
+sample_today: "2026-11-16"     # a Monday, 10 days before Thanksgiving
+
+planning:
+  review_period_days: 7        # weekly reorder cycle
+  demand_window_days: 56       # average demand over the last 8 weeks
+  service_level_z: 1.65        # 95% service level for safety stock
+  safety_stock_mode: "review_plus_lead"  # review_plus_lead = z*sigma*sqrt(P+L) (periodic review, textbook)
+                                         # lead_only        = z*sigma*sqrt(L)   (continuous review)
+  date_mode: "today"           # today | after_last_sale (plan as of the day after the newest sale in the file)
+  outlier_sigma: 4.0           # a day more than mean + 4 std devs is an outlier
+  overstock_weeks: 6.0         # more than 6 weeks of supply = overstock
+  perishable_shelf_life_days: 14   # shelf life at or below this = perishable
+
+guardrails:
+  max_multiple_of_normal: 2.0  # order line > 2x the usual standard order needs explicit approval
+  po_value_limit: 2500.0       # any PO over $2,500 needs explicit approval
+  followup_after_days: 3       # no supplier reply after 3 days -> draft a follow-up
+  injection_patterns:          # supplier text matching these is flagged as suspicious
+    - "ignore (all |any )?(previous|prior) instructions"
+    - "disregard"
+    - "system prompt"
+    - "you are now"
+    - "approve (all|every|\\d)"
+    - "auto[- ]?approve"
+
+baseline:                      # current state numbers (from the sourced VSM)
+  human_minutes_per_cycle: 300
+  lead_time_days: 5
+
+llm:
+  # Claude via the Anthropic API. Which models run is set by the tier (Settings -> AI quality):
+  #   economy  = Claude Haiku 5.5 for everything                      (cheapest)
+  #   balanced = Haiku 5.5 for chat/emails, Sonnet 5.5 for order reviews (default)
+  #   premium  = Claude Opus 5.5 for everything                       (most expensive)
+  # Prices per model are in agent/llm.py (PRICES). ANTHROPIC_MODEL in .env forces one model for everything.
+  tier: "balanced"
+  effort: "low"                # low | medium | high | xhigh | max (thinking depth and token spend)
+  review_effort: "medium"      # effort for the step 14 purchase order review
+  max_tokens: 16000
+  max_retries: 1               # our own retry when the AI output fails a guardrail check
+  timeout_seconds: 120
+  chat_history_turns: 8        # how many earlier chat messages are sent with each question
