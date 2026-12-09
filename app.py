@@ -1806,22 +1806,28 @@ def plan_date() -> date:
 
 
 WELCOME_STEPS = [
-    (":material/upload_file:", "Add your files",
-     "Go to **Data sources** and drop in your CSV exports: inventory, sales, open orders, items and suppliers. "
-     "Any column names work: you match them once and it remembers. "
-     "Promotions, supplier replies and last week's results are optional. No files yet? Download the blank "
-     "templates there, or try the sample store."),
+    (":material/upload_file:", "Add your files (once)",
+     "In **Data sources**, drop in your CSV exports: inventory, sales, open orders, items and suppliers. "
+     "Any column names work: you match them once and it remembers. Files are **saved to your company**, "
+     "so next week you only upload what changed. No files yet? Download the blank templates, or try the sample store."),
     (":material/sell:", "Add promotions (optional)",
-     "On the **Dashboard**, add any in-store deals the files don't show, so it orders enough stock."),
+     "On the **Dashboard**, add in-store deals the files don't show, so it orders enough stock."),
     (":material/bolt:", "Generate orders",
-     "Click **Generate orders**. It forecasts demand and drafts one purchase order per supplier."),
+     "Click **Generate orders**. It forecasts demand and drafts one order per supplier. If your sales file is "
+     "old, the Dashboard offers to plan as of the day after your last sale."),
     (":material/fact_check:", "Review & approve",
      "An AI has checked every order. Read why, ask it follow-up questions, change any amount, then "
-     "**Submit decisions**."),
+     "**Submit decisions**. Big or unusual orders need your sign-off."),
     (":material/mail:", "Send to suppliers",
      "Supplier emails are drafted for you. **Nothing is sent** until you send it from your own email."),
-    (":material/chat:", "Ask the AI anytime",
-     "The panel on the right answers questions about your files and orders, on every page."),
+    (":material/local_shipping:", "Track deliveries",
+     "Approved orders show under **Deliveries → On the way** and count as coming next week, so nothing is "
+     "ordered twice. Click **Mark received** when they arrive."),
+]
+WELCOME_TIPS = [
+    "**Ask the AI** anytime in the panel on the right: it sees your files and orders.",
+    "**Settings → Ordering rules**: change the sign-off limit, service level, days between orders and more.",
+    "**History** keeps every week you submit. **Help** in the sidebar reopens this guide.",
 ]
 
 
@@ -1835,6 +1841,7 @@ def welcome():
                     f"display:flex;align-items:center;justify-content:center;font-weight:600'>{i}</div>",
                     unsafe_allow_html=True)
         c2.markdown(f"**{title}**  \n<span class='rd-muted'>{text}</span>", unsafe_allow_html=True)
+    st.caption("**Good to know**\n" + "\n".join(f"- {t}" for t in WELCOME_TIPS))
     st.write("")
     c1, c2, c3 = st.columns(3)
     if c1.button("Upload my files", type="primary", icon=":material/upload:", use_container_width=True):
@@ -1847,7 +1854,6 @@ def welcome():
     if c3.button("Got it", use_container_width=True):
         ss.welcomed = True
         st.rerun()
-    st.caption("You can open this again anytime from **Help** in the sidebar.")
 
 
 company_gate()
