@@ -33,6 +33,26 @@ ROOT = Path(__file__).resolve().parent
 BAD_DIR = ROOT / "data" / "bad"
 ASSETS = ROOT / "assets"
 
+def secrets_to_env():
+    """Hosted on Streamlit Cloud, keys live in the app's Secrets box. The app reads keys from environment
+    variables, so copy them over (also handles secrets saved under a [section] header). No-op locally."""
+    import os
+    try:
+        items = {k: st.secrets[k] for k in st.secrets}
+    except Exception:  # noqa: BLE001  (no secrets file: running locally with .env)
+        return
+    flat = {}
+    for k, v in items.items():
+        if hasattr(v, "items"):
+            flat.update({kk: vv for kk, vv in v.items() if not hasattr(vv, "items")})
+        else:
+            flat[k] = v
+    for k, v in flat.items():
+        if isinstance(v, (str, int, float)) and str(v).strip() and not os.environ.get(k):
+            os.environ[k] = str(v).strip()
+
+
+secrets_to_env()
 st.set_page_config(page_title="ReorderDesk", page_icon=str(ASSETS / "icon.svg"), layout="wide",
                    initial_sidebar_state="expanded")
 BASE_CFG = load_config()   # config.yaml defaults; each company's own settings go on top after sign-in
