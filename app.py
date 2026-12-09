@@ -1310,6 +1310,14 @@ def page_data():
     if not own:
         st.info(f"You're using **{ss.scenario}**. Your own saved files are kept and come back when you switch "
                 "to “Your files” (under Practice data, at the bottom).", icon=":material/science:")
+    if own and missing_required():
+        c1, c2 = st.columns([4, 1.2], vertical_alignment="center")
+        c1.info(f"**Start here:** drag your files into the box below. Still needed: "
+                f"{', '.join(FILE_LABELS[k] for k in SCHEMA if SCHEMA[k][0] in missing_required())}.",
+                icon=":material/arrow_downward:")
+        if c2.button("Show me how", icon=":material/help:", use_container_width=True):
+            ss.tour_step = 0
+            st.rerun()
     with st.container(border=True):
         st.markdown("#### Upload your files")
         where = ("on this computer" if CO.backend() == "local" else "in your company account") if not is_demo() \
@@ -1831,7 +1839,67 @@ WELCOME_TIPS = [
 ]
 
 
-@st.dialog("Welcome to ReorderDesk", width="large", on_dismiss=lambda: ss.update(welcomed=True))
+TOUR = [
+    (":material/upload_file:", "Where your files go",
+     "You're on **Data sources**. Behind this popup is the **Upload your files** box. Drag your CSV files onto it, "
+     "or click **Browse files** to pick them. You can add them all at once."),
+    (":material/checklist:", "The 5 files you need",
+     "Export these from your store's system as CSV (Excel: **File → Save As → CSV**):\n\n"
+     "1. **Inventory**: how many of each item are in the store now\n"
+     "2. **Sales history**: units sold per item per day, the last 8 weeks or more\n"
+     "3. **Open orders**: orders placed that haven't arrived yet\n"
+     "4. **Item list**: each item's supplier, cost, case size, minimum order and shelf life\n"
+     "5. **Supplier list**: each supplier's email, lead time and minimum order\n\n"
+     "Optional: promotions, last week's results, supplier replies. "
+     "No files? **Download blank templates** under the upload box."),
+    (":material/compare_arrows:", "Match your columns (only once)",
+     "Your columns don't need our names. If the app isn't sure what a column is, a **Match columns** box opens: "
+     "pick which of your columns is the item ID, the quantity, and so on, then click **Save this file**. "
+     "It remembers your choices, so next week's upload goes straight in."),
+    (":material/task_alt:", "Check, then generate",
+     "The table below the upload box shows each file as **Ready** or **Needed**. When all 5 are Ready, go to the "
+     "**Dashboard** and click **Generate orders**. Your files stay saved, so next week just upload what changed."),
+]
+
+
+def end_tour():
+    ss.tour_step, ss.toured = None, True
+
+
+@st.dialog("How to upload your files", width="large", on_dismiss=end_tour)
+def upload_tour():
+    i = ss.tour_step
+    icon, title, text = TOUR[i]
+    st.progress((i + 1) / len(TOUR), text=f"Step {i + 1} of {len(TOUR)}")
+    st.markdown(f"### {title}")
+    st.markdown(text)
+    st.write("")
+    c1, c2, c3 = st.columns([1, 1, 1.3])
+    if c1.button("Skip", icon=":material/close:", use_container_width=True, key="tour_skip"):
+        end_tour(); st.rerun()
+    if i > 0 and c2.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tour_back"):
+        ss.tour_step = i - 1; st.rerun()
+    last = i == len(TOUR) - 1
+    if c3.button("Start uploading" if last else "Next", type="primary", use_container_width=True, key="tour_next",
+                 icon=":material/upload:" if last else ":material/arrow_forward:"):
+        if last:
+            end_tour()
+        else:
+            ss.tour_step = i + 1
+        st.rerun()
+
+
+def start_tour():
+    ss.tour_step, ss._goto = 0, "data"
+
+
+def _welcome_closed():
+    ss.welcomed = True
+    if not ss.get("toured") and missing_required():
+        start_tour()
+
+
+@st.dialog("Welcome to ReorderDesk", width="large", on_dismiss=_welcome_closed)
 def welcome():
     st.markdown(f"Each week, ReorderDesk turns your store's files into purchase orders for you to approve. "
                 f"Here's how it works:")
@@ -1845,7 +1913,11 @@ def welcome():
     st.write("")
     c1, c2, c3 = st.columns(3)
     if c1.button("Upload my files", type="primary", icon=":material/upload:", use_container_width=True):
-        ss.welcomed, ss._goto = True, "data"
+        ss.welcomed = True
+        if ss.scenario != "Your files":
+            ss.scenario = "Your files"
+            ss.pop("_snap_key", None)
+        start_tour()
         st.rerun()
     if c2.button("Try sample data", icon=":material/science:", use_container_width=True):
         use_sample()
@@ -1853,6 +1925,8 @@ def welcome():
         st.rerun()
     if c3.button("Got it", use_container_width=True):
         ss.welcomed = True
+        if not ss.get("toured") and missing_required():
+            start_tour()
         st.rerun()
 
 
@@ -1880,5 +1954,7 @@ if (goto := ss.pop("_goto", None)) and PAGES[goto].title != nav.title:
     st.switch_page(PAGES[goto])
 if not ss.get("welcomed"):
     welcome()
+elif ss.get("tour_step") is not None and nav.title == PAGES["data"].title:
+    upload_tour()
 nav.run()
 ai_panel()
